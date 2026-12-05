@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Intro Player</string>
+    <string name="permission_needed">To play your songs, Intro Player needs access to the music on this device.</string>
+    <string name="grant_permission">Allow access to music</string>
+    <string name="no_songs">No songs found on this device.</string>
+    <string name="start_position">Start at %1$d%% of track</string>
+    <string name="play_duration">Play %1$d seconds</string>
+    <string name="intro_progress">%1$s / %2$s</string>
+    <string name="stop">Stop</string>
+    <string name="notification_channel">Playback</string>
+    <string name="now_playing">Now playing intro</string>
+</resources>
