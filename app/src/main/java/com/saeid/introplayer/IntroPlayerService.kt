@@ -91,7 +91,13 @@ class IntroPlayerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        createNotificationChannel()
+        // A notification-channel failure must never kill the service (and
+        // with it the whole app) at startup.
+        try {
+            createNotificationChannel()
+        } catch (e: Exception) {
+            Log.e(TAG, "Notification channel failed", e)
+        }
     }
 
     override fun onBind(intent: Intent?): IBinder = binder
@@ -115,7 +121,16 @@ class IntroPlayerService : Service() {
 
     /** (Re)loads the song list from MediaStore. Call after permission is granted. */
     fun refreshSongs() {
-        val songs = loadSongs(this)
+        val songs = try {
+            loadSongs(this)
+        } catch (e: SecurityException) {
+            // Permission was revoked between check and query: treat as no songs.
+            Log.w(TAG, "MediaStore query denied", e)
+            emptyList()
+        } catch (e: Exception) {
+            Log.w(TAG, "MediaStore query failed", e)
+            emptyList()
+        }
         val s = _state.value
         _state.value = s.copy(songs = songs, songsLoaded = true)
         if (s.currentIndex >= songs.size) {

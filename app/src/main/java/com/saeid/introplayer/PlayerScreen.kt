@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
@@ -32,13 +34,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -47,43 +52,102 @@ import androidx.compose.ui.unit.dp
 fun IntroPlayerApp(
     service: IntroPlayerService?,
     hasPermission: Boolean,
-    onRequestPermission: () -> Unit
+    serviceError: String?,
+    crashLog: String?,
+    onRequestPermission: () -> Unit,
+    onClearCrashLog: () -> Unit
 ) {
     MaterialTheme {
         Scaffold(
             topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) }
         ) { padding ->
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
             ) {
-                when {
-                    service == null -> {
-                        CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                    }
-                    !hasPermission -> {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.permission_needed),
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Button(onClick = onRequestPermission) {
-                                Text(stringResource(R.string.grant_permission))
+                if (crashLog != null) {
+                    CrashLogCard(crashLog = crashLog, onClear = onClearCrashLog)
+                }
+                if (serviceError != null) {
+                    Text(
+                        text = stringResource(R.string.service_error, serviceError),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    when {
+                        // The permission screen does not need the service, so
+                        // it shows even before the service is started.
+                        !hasPermission -> {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.permission_needed),
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Button(onClick = onRequestPermission) {
+                                    Text(stringResource(R.string.grant_permission))
+                                }
                             }
                         }
+                        service == null -> {
+                            CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                        }
+                        else -> {
+                            val state by service.state.collectAsState()
+                            PlayerScreen(service = service, state = state)
+                        }
                     }
-                    else -> {
-                        val state by service.state.collectAsState()
-                        PlayerScreen(service = service, state = state)
-                    }
+                }
+            }
+        }
+    }
+}
+
+/** Shows the stack trace of a previous crash so it can be copied and shared. */
+@Composable
+private fun CrashLogCard(crashLog: String, onClear: () -> Unit) {
+    val clipboard = LocalClipboardManager.current
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer
+        )
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Text(
+                text = stringResource(R.string.crash_report_title),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = crashLog,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 8.dp)
+            )
+            Row {
+                TextButton(onClick = { clipboard.setText(AnnotatedString(crashLog)) }) {
+                    Text(stringResource(R.string.copy_crash_log))
+                }
+                TextButton(onClick = onClear) {
+                    Text(stringResource(R.string.clear_crash_log))
                 }
             }
         }

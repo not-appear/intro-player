@@ -10,4 +10,8 @@
     <string name="stop">Stop</string>
     <string name="notification_channel">Playback</string>
     <string name="now_playing">Now playing intro</string>
+    <string name="service_error">Service error: %1$s</string>
+    <string name="crash_report_title">The app crashed last time. Please copy this and send it so it can be fixed:</string>
+    <string name="copy_crash_log">Copy crash log</string>
+    <string name="clear_crash_log">Dismiss</string>
 </resources>

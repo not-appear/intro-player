@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
+        android:name=".IntroPlayerApplication"
         android:allowBackup="true"
         android:icon="@drawable/ic_music_note"
         android:roundIcon="@drawable/ic_music_note"
